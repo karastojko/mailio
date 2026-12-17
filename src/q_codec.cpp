@@ -112,6 +112,7 @@ tuple<string, string, codec::codec_t> q_codec::check_decode(const string& text) 
     string::size_type question_mark_counter = 0;
     const string::size_type QUESTION_MARKS_NO = 4;
     bool is_encoded = false;
+    string::size_type previous_word_end = string::npos;
     string dec_text, encoded_part;
     string charset = CHARSET_ASCII;
     // If there is no q encoding, then it's ascii or utf8.
@@ -119,17 +120,22 @@ tuple<string, string, codec::codec_t> q_codec::check_decode(const string& text) 
 
     for (auto ch = text.begin(); ch != text.end(); ch++)
     {
-        if (*ch == codec::QUESTION_MARK_CHAR)
+        if (is_encoded && *ch == codec::QUESTION_MARK_CHAR)
             ++question_mark_counter;
 
         if (*ch == codec::EQUAL_CHAR && ch + 1 != text.end() && *(ch + 1) == codec::QUESTION_MARK_CHAR && !is_encoded)
             is_encoded = true;
-        else if (*ch == codec::QUESTION_MARK_CHAR && ch + 1 != text.end() && *(ch + 1) == codec::EQUAL_CHAR && question_mark_counter == QUESTION_MARKS_NO)
+        else if (is_encoded && question_mark_counter == QUESTION_MARKS_NO && *ch == codec::QUESTION_MARK_CHAR &&
+            ch + 1 != text.end() && *(ch + 1) == codec::EQUAL_CHAR)
         {
             is_encoded = false;
             question_mark_counter = 0;
             auto text_charset = decode(encoded_part);
+            // RFC 2047 section 6.2 ignores whitespace only between adjacent encoded words.
+            if (previous_word_end != string::npos && dec_text.find_first_not_of(" \t\r\n", previous_word_end) == string::npos)
+                dec_text.resize(previous_word_end);
             dec_text += get<0>(text_charset);
+            previous_word_end = dec_text.size();
             charset = get<1>(text_charset);
             method_type = get<2>(text_charset);
 

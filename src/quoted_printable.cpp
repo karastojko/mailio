@@ -254,7 +254,8 @@ string quoted_printable::decode(const vector<string>& text) const
         if (!soft_break && !q_codec_mode_)
             dec_text += END_OF_LINE;
     }
-    trim_right(dec_text);
+    if (!q_codec_mode_)
+        trim_right(dec_text);
 
     return dec_text;
 }

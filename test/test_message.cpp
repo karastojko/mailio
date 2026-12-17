@@ -5592,7 +5592,7 @@ BOOST_AUTO_TEST_CASE(parse_qq_from_no_space)
     message msg;
     msg.line_policy(codec::line_len_policy_t::MANDATORY);
     msg.parse(msg_str);
-    BOOST_CHECK(msg.from().addresses.at(0).name == "Action fran" "\xE7" "aise" &&
+    BOOST_CHECK(msg.from().addresses.at(0).name == "Action fran" "\xE7" "aise " &&
         msg.from().addresses.at(0).name.charset == "WINDOWS-1252" &&
         msg.from().addresses.at(0).name.codec_type == codec::codec_t::QUOTED_PRINTABLE &&
         msg.from().addresses.at(0).address == "adresa@mailio.dev");
@@ -5712,7 +5712,7 @@ BOOST_AUTO_TEST_CASE(parse_qq_long_subject)
     msg.parse(msg_str);
     BOOST_CHECK(msg.from().addresses.at(0).name == "mail io" && msg.from().addresses.at(0).address == "adre.sa@mailio.dev" && msg.date_time() == ldt &&
         msg.recipients_to_string() == "mailio <adresa@mailio.dev>" &&
-        msg.subject_raw() == string_t("TOMISLAV KARASTOJKOVIĆ PR RAČUNARSKO   PROGRAMIRANJE ALEPHO BEOGRAD", "utf-8", codec::codec_t::QUOTED_PRINTABLE) &&
+        msg.subject_raw() == string_t("TOMISLAV KARASTOJKOVIĆ PR RAČUNARSKO PROGRAMIRANJE ALEPHO BEOGRAD ", "utf-8", codec::codec_t::QUOTED_PRINTABLE) &&
         msg.content() == "hello\r\n\r\nworld\r\n\r\n\r\nopa bato");
 }
 
@@ -5747,7 +5747,7 @@ BOOST_AUTO_TEST_CASE(parse_qb_long_subject)
         msg.parse(msg_str);
         BOOST_CHECK(msg.from().addresses.at(0).name == "mail io" && msg.from().addresses.at(0).address == "adre.sa@mailio.dev" && msg.date_time() == ldt &&
             msg.recipients_to_string() == "mailio <adresa@mailio.dev>" &&
-            msg.subject_raw() == string_t("Re: Σχετ: Request from GrckaInfo visitor   - Eleni Beach Apartments", "utf-8", codec::codec_t::BASE64) &&
+            msg.subject_raw() == string_t("Re: Σχετ: Request from GrckaInfo visitor - Eleni Beach Apartments", "utf-8", codec::codec_t::BASE64) &&
             msg.content() == "hello\r\n\r\nworld\r\n\r\n\r\nopa bato");
     }
     {
@@ -5786,7 +5786,7 @@ BOOST_AUTO_TEST_CASE(parse_qbq_long_subject)
     msg.parse(msg_str);
     BOOST_CHECK(msg.from().addresses.at(0).name == "mail io" && msg.from().addresses.at(0).address == "adre.sa@mailio.dev" && msg.date_time() == ldt &&
         msg.recipients_to_string() == "mailio <adresa@mailio.dev>" &&
-        msg.subject_raw() == string_t("Re: Σχετ: Request from GrckaInfo visit or - Eleni Beach Apartments", "UTF-8", codec::codec_t::QUOTED_PRINTABLE) &&
+        msg.subject_raw() == string_t("Re: Σχετ: Request from GrckaInfo visitor - Eleni Beach Apartments", "UTF-8", codec::codec_t::QUOTED_PRINTABLE) &&
         msg.content() == "hello\r\n\r\nworld\r\n\r\n\r\nopa bato");
 }
 
@@ -6048,7 +6048,7 @@ BOOST_AUTO_TEST_CASE(parse_many_codecs)
     BOOST_CHECK(msg.from().addresses.at(0).name == "mailio" && msg.from().addresses.at(0).address == "adresa@mailio.dev");
     BOOST_CHECK(msg.recipients().addresses.at(0).name == "маилио" && msg.recipients().addresses.at(0).address == "adresa@mailio.dev");
     BOOST_CHECK(msg.recipients().addresses.at(1).name == "Томислав Карастојковић" && msg.recipients().addresses.at(1).address == "qwertyuiop@zoho.com");
-    BOOST_CHECK(msg.subject() == "Re: Σχετ: Request from GrckaInfo visit or - Eleni Beach Apartments");
+    BOOST_CHECK(msg.subject() == "Re: Σχετ: Request from GrckaInfo visitor - Eleni Beach Apartments");
 }
 
 
