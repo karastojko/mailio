@@ -120,51 +120,37 @@ string base64::decode(const vector<string>& text) const
 {
     string dec_text;
     unsigned char sextets[SEXTETS_NO];
-    unsigned char octets[OCTETS_NO];
     int count_4_chars = 0;
+    bool padded = false;
 
     for (const auto& line : text)
     {
         if (line.length() > lines_policy_)
             throw codec_error("Bad line policy.");
+        if (padded)
+            continue;
 
-        for (string::size_type ch = 0; ch < line.length() && line[ch] != EQUAL_CHAR; ch++)
+        for (char ch : line)
         {
-            if (!is_allowed(line[ch]))
-                throw codec_error("Bad character `" + string(1, line[ch]) + "`.");
-
-            sextets[count_4_chars++] = line[ch];
-            if (count_4_chars == SEXTETS_NO)
+            if (ch == EQUAL_CHAR)
             {
-                for (int i = 0; i < SEXTETS_NO; i++)
-                    sextets[i] = static_cast<unsigned char>(CHARSET.find(sextets[i]));
+                padded = true;
+                break;
+            }
+            if (!is_allowed(ch))
+                throw codec_error("Bad character `" + string(1, ch) + "`.");
 
-                octets[0] = (sextets[0] << 2) + ((sextets[1] & 0x30) >> 4);
-                octets[1] = ((sextets[1] & 0xf) << 4) + ((sextets[2] & 0x3c) >> 2);
-                octets[2] = ((sextets[2] & 0x3) << 6) + sextets[3];
-
-                for (int i = 0; i < OCTETS_NO; i++)
-                    dec_text += octets[i];
+            // Emit each byte as soon as its bits are available, even across lines.
+            sextets[count_4_chars++] = static_cast<unsigned char>(CHARSET.find(ch));
+            if (count_4_chars == 2)
+                dec_text += (sextets[0] << 2) | (sextets[1] >> 4);
+            else if (count_4_chars == 3)
+                dec_text += ((sextets[1] & 0xf) << 4) | (sextets[2] >> 2);
+            else if (count_4_chars == SEXTETS_NO)
+            {
+                dec_text += ((sextets[2] & 0x3) << 6) | sextets[3];
                 count_4_chars = 0;
             }
-        }
-
-        // decode remaining characters if any
-
-        if (count_4_chars > 0)
-        {
-            for (int i = count_4_chars; i < SEXTETS_NO; i++)
-                sextets[i] = '\0';
-
-            for (int i = 0; i < SEXTETS_NO; i++)
-                sextets[i] = static_cast<unsigned char>(CHARSET.find(sextets[i]));
-
-            octets[0] = (sextets[0] << 2) + ((sextets[1] & 0x30) >> 4);
-            octets[1] = ((sextets[1] & 0xf) << 4) + ((sextets[2] & 0x3c) >> 2);
-            octets[2] = ((sextets[2] & 0x3) << 6) + sextets[3];
-
-            for (int i = 0; i < count_4_chars - 1; i++)
-                dec_text += octets[i];
         }
     }
 
