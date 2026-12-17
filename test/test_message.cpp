@@ -15,6 +15,7 @@ copy at http://www.freebsd.org/copyright/freebsd-license.html.
 
 #include <string>
 #include <istream>
+#include <sstream>
 #include <fstream>
 #include <utility>
 #include <list>
@@ -6432,4 +6433,33 @@ BOOST_AUTO_TEST_CASE(object_copying)
         msg3.format(msg3_str);
         BOOST_CHECK(msg1_str == msg3_str);
     }
+}
+
+
+BOOST_AUTO_TEST_CASE(parse_single_part_attachment)
+{
+    message msg;
+    msg.parse("From: sender@example.org\r\n"
+        "To: receiver@example.org\r\n"
+        "Date: Thu, 01 Jan 2026 12:00:00 +0000\r\n"
+        "Subject: Single attachment\r\n"
+        "MIME-Version: 1.0\r\n"
+        "Content-Type: text/plain; name=\"sample.txt\"\r\n"
+        "Content-Disposition: attachment; filename=\"sample.txt\"\r\n"
+        "Content-Transfer-Encoding: base64\r\n"
+        "\r\n"
+        "YWJj\r\n");
+
+    BOOST_CHECK_EQUAL(msg.attachments_size(), 1U);
+    std::ostringstream data;
+    string_t name;
+    msg.attachment(1, data, name);
+    BOOST_CHECK(name == "sample.txt");
+    BOOST_CHECK_EQUAL(data.str(), "abc");
+    BOOST_CHECK_THROW(msg.attachment(0, data, name), mime_error);
+    BOOST_CHECK_THROW(msg.attachment(2, data, name), mime_error);
+
+    msg.content_disposition(mime::content_disposition_t::INLINE);
+    BOOST_CHECK_EQUAL(msg.attachments_size(), 0U);
+    BOOST_CHECK_THROW(msg.attachment(1, data, name), mime_error);
 }
