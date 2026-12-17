@@ -487,6 +487,9 @@ void message::attach(const list<tuple<istream&, string_t, content_type_t>>& atta
 
 size_t message::attachments_size() const
 {
+    if (parts_.empty())
+        return content_disposition() == content_disposition_t::ATTACHMENT ? 1 : 0;
+
     return count_if(parts_.begin(), parts_.end(), [](const mime& part) {
         return part.content_disposition() == content_disposition_t::ATTACHMENT;
     });
@@ -498,21 +501,26 @@ void message::attachment(size_t index, ostream& att_strm, string_t& att_name) co
     if (index == 0)
         throw mime_error("Bad attachment index.", "");
 
-    size_t no = 0;
-    for (auto& m : parts_)
-        if (m.content_disposition() == content_disposition_t::ATTACHMENT)
-        {
-            if (++no == index)
+    const mime* attachment = nullptr;
+    if (parts_.empty() && index == 1 && attachments_size() == 1)
+        attachment = this;
+    else
+    {
+        size_t no = 0;
+        for (const auto& part : parts_)
+            if (part.content_disposition() == content_disposition_t::ATTACHMENT && ++no == index)
             {
-                for (auto ch : m.content())
-                    att_strm.put(ch);
-                att_name = m.name();
+                attachment = &part;
                 break;
             }
-        }
+    }
 
-    if (no > parts_.size())
-        throw mime_error("Bad attachment index.", "Given index is " + to_string(index) + ", number of parts is " + to_string(parts_.size()));
+    if (!attachment)
+        throw mime_error("Bad attachment index.", "Given index is " + to_string(index) + ".");
+
+    for (auto ch : attachment->content())
+        att_strm.put(ch);
+    att_name = attachment->name();
 }
 
 
